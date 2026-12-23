@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { LAST_DATE, base20, mayanDate } from "../lib/mayan.ts";
+import { LAST_DATE, base20, fromJulianDay, julianDay, mayanDate } from "../lib/mayan.ts";
 
 const show = (y: number, m: number, d: number) => {
   const r = mayanDate(y, m, d);
@@ -21,6 +21,13 @@ test("the calendar round returns after 52 years", () => {
 test("the converter's last date still fits in five places", () => {
   const [y, m, d] = LAST_DATE.split("-").map(Number);
   assert.equal(mayanDate(y, m, d).longCount, "19.19.19.17.19");
+});
+
+test("Julian days convert both ways", () => {
+  for (let day = julianDay(1, 1, 1); day < julianDay(4773, 1, 1); day += 97) {
+    assert.equal(julianDay(...fromJulianDay(day)), day);
+  }
+  assert.deepEqual(fromJulianDay(julianDay(2024, 2, 29)), [2024, 2, 29]);
 });
 
 test("base 20", () => {

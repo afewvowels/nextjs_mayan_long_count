@@ -21,4 +21,5 @@ needs running again if they go missing. The source is described in `public/glyph
 - `lib/mayan.ts`: calendar and base-20 math, with no drawing code.
 - `lib/ink.ts`: the numeral shapes, the carry animation and the ink look. `UNEVEN` and `SQUIGGLE` at the top set the line style.
 - `lib/squiggle.ts`: the shared timer that makes the lines wobble.
+- `components/Wheels.tsx`: the calendar wheels, including dragging and the spin to a new date.
 - `components/`: the figures and page sections.

@@ -8,7 +8,7 @@ export type Drawing = { w: number; h: number; path: string };
 
 const drawings = new Map<string, Promise<Drawing | null>>();
 
-function load(name: string) {
+export function loadGlyph(name: string) {
   let hit = drawings.get(name);
   if (!hit) {
     hit = fetch(`/glyphs/${name}.json`)
@@ -25,7 +25,7 @@ export function useGlyph(name: string): Drawing | null {
   const [loaded, setLoaded] = useState<{ name: string; drawing: Drawing | null }>();
   useEffect(() => {
     let live = true;
-    load(name).then((drawing) => live && setLoaded({ name, drawing }));
+    loadGlyph(name).then((drawing) => live && setLoaded({ name, drawing }));
     return () => {
       live = false;
     };

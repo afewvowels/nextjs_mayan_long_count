@@ -60,7 +60,7 @@ function trace(points: Point[], cx: number, cy: number, id: number, frame: numbe
 
 // ---------------------------------------------------------------- outlines
 
-function roundRect(w: number, h: number, r: number): Point[] {
+export function roundRect(w: number, h: number, r: number): Point[] {
   const hw = w / 2;
   const hh = h / 2;
   r = Math.min(r, hw, hh);
@@ -103,13 +103,13 @@ function stroke(shape: (grow: number) => Point[], ink: number, p: Prim, id: numb
   return trace(outer, p.x, p.y, id, frame, true) + trace(inner, p.x, p.y, id + 1, frame, true);
 }
 
-function draw(prims: Prim[], seed: number, frame: number): Drawing {
+function draw(prims: Prim[], seed: number, frame: number, pen = INK): Drawing {
   let fill = "";
   let line = "";
   for (const p of prims) {
     if (p.w < 3 || p.h < 3) continue;
     const id = seed * 256 + p.id * 8;
-    const ink = Math.min(INK, p.w * 0.4, p.h * 0.4);
+    const ink = Math.min(pen, p.w * 0.4, p.h * 0.4);
     if (p.kind === "shell") {
       fill += stroke((g) => ellipse(p.w / 2 + g, p.h / 2 + g), ink, p, id, frame);
       [-30, -12, 12, 30].forEach((at, i) => {
@@ -284,6 +284,22 @@ export function drawChange(
   from: number, to: number, t: number, carried: boolean, seed: number, frame: number,
 ): Drawing {
   return draw(between(from, to, t, carried), seed, frame);
+}
+
+/** A plainer numeral with a heavier line, for drawing small. */
+export function drawSmallDigit(value: number, seed: number, frame: number, pen: number): string {
+  const key = `small ${value}/${seed}/${frame}/${pen}`;
+  let hit = cache.get(key);
+  if (!hit) {
+    const plain = rest(value).map((p) => ({ ...p, pip: 0, spine: 0 }));
+    cache.set(key, (hit = draw(plain, seed, frame, pen)));
+  }
+  return hit.fill;
+}
+
+/** A pen line through the given points. */
+export function inkLine(points: [number, number][], seed: number, frame: number, closed: boolean): string {
+  return trace(points, 0, 0, seed, frame, closed);
 }
 
 /** Adds the squiggle to a finished drawing. Its lines are already uneven, so only the wobble is needed. */

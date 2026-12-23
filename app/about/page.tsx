@@ -42,6 +42,11 @@ export default function About() {
         Gregorian calendars. Dates before 1582 are given in the Gregorian calendar too, even though nobody was
         using it yet.
       </p>
+      <p>
+        The meshing wheels are a modern way to picture how the calendars fit together. The cycles are real, but as
+        far as anyone knows the Maya didn’t build gears. A true wheel for the 365-day year would be about 18 times
+        as wide as the ring of day signs, so only its edge is shown.
+      </p>
       <p><Link href="/">Back to today’s date</Link></p>
     </main>
   );

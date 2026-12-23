@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ANCIENT_AMERICAS, KEITH } from "@/lib/links";
-import { LAST_DATE, base20, mayanDate } from "@/lib/mayan";
+import { LAST_DATE, base20, fromJulianDay, julianDay, mayanDate } from "@/lib/mayan";
 import { DIGIT_H, DIGIT_W } from "@/lib/ink";
 import { DateGlyphs, LongCountRow } from "./DateArt";
 import { Digit } from "./Digit";
 import { LongCountStack, TIME_MODES, TimeFigure, longDate, today, useNow, type TimeMode } from "./figures";
 import { Toggle } from "./Settings";
 import { Stack } from "./Stack";
+import { Wheels } from "./Wheels";
 
 export function Plate() {
   const now = useNow(1000);
@@ -77,42 +78,74 @@ export function Plate() {
   );
 }
 
+const FIRST_DAY = julianDay(1, 1, 1);
+const LAST_DAY = julianDay(4772, 10, 12);
+
+const toText = (day: number) => {
+  const [y, m, d] = fromJulianDay(day);
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+};
+
+function toDay(text: string): number | null {
+  if (!/^\d{4}-\d\d-\d\d$/.test(text) || text < "0001-01-01" || text > LAST_DATE) return null;
+  const [y, m, d] = text.split("-").map(Number);
+  return julianDay(y, m, d);
+}
+
 function Converter() {
   const [text, setText] = useState("2012-12-21");
-  const valid = /^\d{4}-\d\d-\d\d$/.test(text) && text >= "0001-01-01" && text <= LAST_DATE;
-  const [last, setLast] = useState(text);
-  const shown = valid ? text : last;
-  const [y, m, d] = shown.split("-").map(Number);
+  const [day, setDay] = useState(() => julianDay(2012, 12, 21));
+  const [turning, setTurning] = useState(false);
+  const valid = toDay(text) !== null;
+  const [y, m, d] = fromJulianDay(day);
   const date = mayanDate(y, m, d);
   const plain = new Date(2000, 0, 1);
   plain.setFullYear(y, m - 1, d);
 
+  const choose = (next: number) => {
+    setDay(next);
+    setText(toText(next));
+  };
+
   return (
-    <section className="pair">
+    <section className="finder">
       <div>
         <h2>Find any date</h2>
-        <p>Try your birthday. The date below is the famous one, when the count reached 13.0.0.0.0.</p>
+        <p>
+          <strong>
+            <span className="for-mouse">Click and drag the wheels</span>
+            <span className="for-touch">Swipe the wheels sideways</span> to spin to a date,
+          </strong>{" "}
+          or type one in, like your birthday. They start on the famous day when the count reached 13.0.0.0.0.
+        </p>
         <label htmlFor="date">Date</label>
         <input
           id="date" type="date" value={text} min="0001-01-01" max={LAST_DATE}
           aria-describedby="date-error" aria-invalid={!valid}
           onChange={(e) => {
-            const next = e.target.value;
-            setText(next);
-            if (/^\d{4}-\d\d-\d\d$/.test(next) && next >= "0001-01-01" && next <= LAST_DATE) setLast(next);
+            setText(e.target.value);
+            const next = toDay(e.target.value);
+            if (next !== null) setDay(next);
           }}
         />
         <p id="date-error" className="error" aria-live="polite">
           {valid ? "" : "Enter a full date between the years 1 and 4772."}
         </p>
-        <p className="answer" aria-live="polite">
-          <strong>{date.longCount}</strong>
-          <span className="sr-only">{date.tzolkin} {date.haab}</span>
-        </p>
-        <DateGlyphs date={date} alwaysLabel />
+        <figure>
+          <Wheels day={day} first={FIRST_DAY} last={LAST_DAY} onTurn={choose} onBusy={setTurning} />
+          <p className="answer" aria-live={turning ? "off" : "polite"}>
+            <strong>{date.longCount}</strong>
+            <span className="sr-only">{date.tzolkin} {date.haab}</span>
+          </p>
+          <DateGlyphs date={date} alwaysLabel />
+          <figcaption>
+            The date is read where the wheels meet: a number from 1 to 13, one of 20 day signs, and a day of the
+            365-day year. Each wheel moves one tooth a day, and the same three meet again after 52 years.
+          </figcaption>
+        </figure>
       </div>
       <figure>
-        <LongCountStack date={date} />
+        <LongCountStack date={date} duration={turning ? 220 : undefined} />
         <figcaption>{longDate(plain)}, in the Long Count.</figcaption>
       </figure>
     </section>

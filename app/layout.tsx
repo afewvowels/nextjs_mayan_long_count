@@ -5,9 +5,12 @@ import "./globals.css";
 import { SettingsProvider } from "@/components/Settings";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mayanlongcount.com"),
   title: "The Mayan Long Count: today’s date and converter",
   description:
     "Today’s Mayan Long Count date, a live clock in Mayan numerals, and a converter for any date.",
+  openGraph: { siteName: "Mayan Long Count", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#FAF8F3" };

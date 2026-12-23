@@ -31,9 +31,10 @@ export const longDate = (date: Date, weekday = false) =>
     year: "numeric", month: "long", day: "numeric", ...(weekday && { weekday: "long" }),
   });
 
-export function LongCountStack({ date }: { date: MayanDate }) {
+export function LongCountStack({ date, duration }: { date: MayanDate; duration?: number }) {
   return (
     <Stack
+      duration={duration}
       label={`Long Count ${date.longCount}`}
       rows={LONG_COUNT_PLACES.map((place, i) => ({
         value: date.digits[i],
