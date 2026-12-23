@@ -78,6 +78,7 @@ body { counter-reset: fig; }
 figure { margin: 0; counter-increment: fig; }
 figcaption { margin-top: 1.25rem; max-width: 28rem; font-style: italic; color: var(--soft); text-wrap: pretty; }
 figcaption::before { content: "Fig. " counter(fig) ". "; font-style: normal; color: var(--ink); }
+figcaption cite { font-style: normal; }
 .tick { font-variant-numeric: lining-nums tabular-nums; }
 
 .stack { display: block; max-width: 100%; height: auto; }
@@ -113,6 +114,14 @@ input { background: transparent; border: 1px solid var(--soft); border-radius: 3
 @media (min-width: 56rem) { .numerals { grid-template-columns: repeat(10, 1fr); gap: 2rem 1.5rem; } }
 .numerals li { text-align: center; }
 .numerals svg { display: block; width: 100%; }
+
+.signs {
+  list-style: none; margin: 2rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.75rem 1rem;
+}
+@media (min-width: 40rem) { .signs { grid-template-columns: repeat(5, 1fr); gap: 2.5rem 1.5rem; } }
+.signs li { text-align: center; font-style: italic; }
+.signs svg { display: block; width: 100%; height: clamp(4.75rem, 12vw, 7.5rem); margin-bottom: 0.5rem; }
 
 footer { border-top: 1px solid var(--rule); padding-top: 1.5rem; color: var(--soft); font-size: 1.0625rem; }
 

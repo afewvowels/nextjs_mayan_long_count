@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ANCIENT_AMERICAS, KEITH } from "@/lib/links";
+import { ANCIENT_AMERICAS, KEITH, MORLEY } from "@/lib/links";
 
 export const metadata: Metadata = {
   title: "About the Mayan Long Count site",
@@ -31,7 +31,7 @@ export default function About() {
       </p>
       <p>
         The day and month signs are traced from Sylvanus Morley’s{" "}
-        <a href="https://www.gutenberg.org/ebooks/43491">
+        <a href={MORLEY}>
           <cite>An Introduction to the Study of the Maya Hieroglyphs</cite>
         </a>
         , published by the Smithsonian in 1915 and now in the public domain. They copy signs carved in stone.

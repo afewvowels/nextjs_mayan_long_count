@@ -20,24 +20,26 @@ export function loadGlyph(name: string) {
   return hit;
 }
 
-/** Loads a sign from public/glyphs, such as "day-14". Null until it arrives. */
-export function useGlyph(name: string): Drawing | null {
+/** Loads a sign from public/glyphs, such as "day-14". Null until it arrives. Set `wanted` to false to hold off. */
+export function useGlyph(name: string, wanted = true): Drawing | null {
   const [loaded, setLoaded] = useState<{ name: string; drawing: Drawing | null }>();
   useEffect(() => {
+    if (!wanted) return;
     let live = true;
     loadGlyph(name).then((drawing) => live && setLoaded({ name, drawing }));
     return () => {
       live = false;
     };
-  }, [name]);
+  }, [name, wanted]);
   return loaded?.name === name ? loaded.drawing : null;
 }
 
-/** Draws a sign with its left edge at x and its middle at y. */
-export function Glyph({ drawing, x, y }: { drawing: Drawing; x: number; y: number }) {
+/** Draws a sign with its left edge at x and its middle at y. `still` stops the squiggle, for when it is out of sight. */
+export function Glyph({ drawing, x, y, still = false }: { drawing: Drawing; x: number; y: number; still?: boolean }) {
   const path = useRef<SVGPathElement>(null);
 
   useEffect(() => {
+    if (still) return;
     const frames: string[] = [];
     const show = (frame: number) => {
       frames[frame] ??= wobble(drawing.path, 900, frame);
@@ -45,7 +47,7 @@ export function Glyph({ drawing, x, y }: { drawing: Drawing; x: number; y: numbe
     };
     show(currentFrame());
     return onSquiggle(show);
-  }, [drawing]);
+  }, [drawing, still]);
 
   return <path ref={path} className="ink-fill" d={drawing.path} transform={`translate(${x} ${y - drawing.h / 2})`} />;
 }

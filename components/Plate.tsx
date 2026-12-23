@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ANCIENT_AMERICAS, KEITH } from "@/lib/links";
-import { LAST_DATE, base20, fromJulianDay, julianDay, mayanDate } from "@/lib/mayan";
+import { DAY_SIGNS, LAST_DATE, MONTHS, base20, fromJulianDay, julianDay, mayanDate } from "@/lib/mayan";
 import { DIGIT_H, DIGIT_W } from "@/lib/ink";
 import { DateGlyphs, LongCountRow } from "./DateArt";
 import { Digit } from "./Digit";
 import { LongCountStack, TIME_MODES, TimeFigure, longDate, today, useNow, type TimeMode } from "./figures";
 import { Toggle } from "./Settings";
+import { SignGallery } from "./SignGallery";
 import { Stack } from "./Stack";
 import { Wheels } from "./Wheels";
 
@@ -62,6 +63,22 @@ export function Plate() {
 
       <Converter />
       <Lesson />
+      <section>
+        <h2>The day signs</h2>
+        <p>
+          Twenty named days follow one another in this order, and after Ahau comes Imix again. Each is paired with a
+          number from 1 to 13, and the two together make a 260-day calendar.
+        </p>
+        <SignGallery kind="day" names={DAY_SIGNS} caption="The twenty day signs, as carved in stone." plate={16} />
+      </section>
+      <section>
+        <h2>The month signs</h2>
+        <p>
+          The 365-day year has eighteen months of 20 days, plus a short one at the end: the five days of Uayeb. Days
+          are counted from 0, so a month runs from 0 to 19.
+        </p>
+        <SignGallery kind="month" names={MONTHS} caption="The nineteen month signs, from Pop to Uayeb." plate={19} />
+      </section>
 
       <footer>
         <p>
@@ -114,7 +131,7 @@ function Converter() {
         <p>
           <strong>
             <span className="for-mouse">Click and drag the wheels</span>
-            <span className="for-touch">Swipe the wheels sideways</span> to spin to a date,
+            <span className="for-touch">Drag the wheels</span> to spin to a date,
           </strong>{" "}
           or type one in, like your birthday. They start on the famous day when the count reached 13.0.0.0.0.
         </p>

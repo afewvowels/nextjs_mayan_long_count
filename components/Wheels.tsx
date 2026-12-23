@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { drawSmallDigit, inkLine, numeralHeight, roundRect } from "@/lib/ink";
 import { CORRELATION } from "@/lib/mayan";
 import { currentFrame, onSquiggle } from "@/lib/squiggle";
@@ -158,6 +158,22 @@ function ReadingWindow({ days }: { days: number }) {
 
 // ---------------------------------------------------------------- motion
 
+type Part = "ring" | "year" | "middle";
+
+/** Turns a spot on the screen into the drawing's own units. */
+function where(svg: SVGSVGElement, spot: { clientX: number; clientY: number }) {
+  const box = svg.getBoundingClientRect();
+  const x = ((spot.clientX - box.left) / box.width) * W;
+  const y = ((spot.clientY - box.top) / box.height) * H;
+  return { x, y, angle: (Math.atan2(y - CY, x - RING_X) * 180) / Math.PI };
+}
+
+/** Which part of the machine is there. The ring reaches in a little, to be easy to grab. */
+function partAt({ x, y }: { x: number; y: number }): Part {
+  if (x > RING_X + RING - 4) return "year";
+  return Math.hypot(x - RING_X, y - CY) > RING_INNER - 20 ? "ring" : "middle";
+}
+
 type Props = {
   /** Julian Day Number to show. */
   day: number;
@@ -183,7 +199,7 @@ export function Wheels({ day, first, last, onTurn, onBusy }: Props) {
   const at = useRef(day);
   const goal = useRef(day);
   const raf = useRef(0);
-  const drag = useRef<{ angle: number; x: number; y: number; onYear: boolean } | null>(null);
+  const drag = useRef<{ angle: number; x: number; y: number; part: Part } | null>(null);
   const [middle, setMiddle] = useState(day);
   const [playing, setPlaying] = useState(false);
   const [signs, setSigns] = useState<(Drawing | null)[]>([]);
@@ -304,12 +320,17 @@ export function Wheels({ day, first, last, onTurn, onBusy }: Props) {
     };
   }, [playing, onBusy, settle]);
 
-  const where = (e: PointerEvent) => {
-    const box = svg.current!.getBoundingClientRect();
-    const x = ((e.clientX - box.left) / box.width) * W;
-    const y = ((e.clientY - box.top) / box.height) * H;
-    return { x, y, angle: (Math.atan2(y - CY, x - RING_X) * 180) / Math.PI };
-  };
+  // On a touch screen, dragging the ring or the year strip turns them and must not scroll the page too.
+  // The middle still scrolls, so nobody gets stuck. React can't cancel a touch, hence the listener.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const start = (e: TouchEvent) => {
+      if (e.touches.length === 1 && partAt(where(el, e.touches[0])) !== "middle") e.preventDefault();
+    };
+    el.addEventListener("touchstart", start, { passive: false });
+    return () => el.removeEventListener("touchstart", start);
+  }, []);
 
   const days = middle - CORRELATION;
   const [start] = useState(day - CORRELATION);
@@ -319,20 +340,20 @@ export function Wheels({ day, first, last, onTurn, onBusy }: Props) {
         ref={svg} className="wheels" viewBox={`0 0 ${W} ${H}`} role="img"
         aria-label="Calendar wheels. Use the buttons below or the date field to turn them."
         onPointerDown={(e) => {
-          const p = where(e);
+          const p = where(e.currentTarget, e);
           cancelAnimationFrame(raf.current);
           setPlaying(false);
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { angle: p.angle, x: p.x, y: p.y, onYear: p.x > RING_X + RING };
+          drag.current = { angle: p.angle, x: p.x, y: p.y, part: partAt(p) };
           onBusy(true);
         }}
         onPointerMove={(e) => {
           const held = drag.current;
           if (!held) return;
-          const p = where(e);
-          // Up and down scrolls the page on a touch screen, so there a swipe sideways turns the wheels.
-          const turned = e.pointerType === "touch" ? (p.x - held.x) / PITCH
-            : held.onYear ? (p.y - held.y) / PITCH
+          const p = where(e.currentTarget, e);
+          // In the middle, up and down scrolls the page on a touch screen, so a swipe sideways turns the wheels.
+          const turned = held.part === "year" ? (p.y - held.y) / PITCH
+            : held.part === "middle" && e.pointerType === "touch" ? (p.x - held.x) / PITCH
             : (mod(p.angle - held.angle + 180, 360) - 180) / EACH.sign;
           held.angle = p.angle;
           held.x = p.x;
