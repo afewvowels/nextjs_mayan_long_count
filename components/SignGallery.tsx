@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { MORLEY } from "@/lib/links";
 import { Glyph, useGlyph } from "./Glyph";
 
-type Props = { kind: "day" | "month"; names: string[]; caption: string; plate: number };
+type Props = { kind: "day" | "month"; names: string[]; older: string[]; caption: string; plate: number };
 
 /**
- * Every day or month sign in order, with its name. `plate` is the figure in Morley's book it was traced from.
+ * Every day or month sign in order, with its modern name and, where it differs, the older spelling. `plate` is the figure in Morley's book it was traced from.
  * Loads shortly before it scrolls into view.
  */
-export function SignGallery({ kind, names, caption, plate }: Props) {
+export function SignGallery({ kind, names, older, caption, plate }: Props) {
   const figure = useRef<HTMLElement>(null);
   const [near, setNear] = useState(false);
   const [wanted, setWanted] = useState(false);
@@ -28,7 +28,7 @@ export function SignGallery({ kind, names, caption, plate }: Props) {
     <figure ref={figure}>
       <ol className="signs">
         {names.map((name, i) => (
-          <Sign key={name} file={`${kind}-${i}`} name={name} wanted={wanted} still={!near} />
+          <Sign key={name} file={`${kind}-${i}`} name={name} older={older[i]} wanted={wanted} still={!near} />
         ))}
       </ol>
       <figcaption>
@@ -39,7 +39,9 @@ export function SignGallery({ kind, names, caption, plate }: Props) {
   );
 }
 
-function Sign({ file, name, wanted, still }: { file: string; name: string; wanted: boolean; still: boolean }) {
+type SignProps = { file: string; name: string; older: string; wanted: boolean; still: boolean };
+
+function Sign({ file, name, older, wanted, still }: SignProps) {
   const drawing = useGlyph(file, wanted);
   return (
     <li>
@@ -47,6 +49,7 @@ function Sign({ file, name, wanted, still }: { file: string; name: string; wante
         {drawing && <Glyph drawing={drawing} x={70 - drawing.w / 2} y={62} still={still} />}
       </svg>
       {name}
+      {older !== name && <span className="older">{older}</span>}
     </li>
   );
 }

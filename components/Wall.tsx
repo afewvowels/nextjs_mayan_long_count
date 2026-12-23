@@ -33,7 +33,7 @@ export function Wall() {
 
   return (
     <main className={awake ? "wall" : "wall asleep"}>
-      <h1 className="sr-only">Mayan wall clock</h1>
+      <h1 className="sr-only">Maya wall clock</h1>
       {show === "date" ? now && <figure><LongCountStack date={today(now)} /></figure> : <TimeFigure mode={show} />}
       <nav className="controls">
         {VIEWS.map((v) => (

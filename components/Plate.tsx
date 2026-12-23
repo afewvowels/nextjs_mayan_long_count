@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ANCIENT_AMERICAS, KEITH } from "@/lib/links";
-import { DAY_SIGNS, LAST_DATE, MONTHS, base20, fromJulianDay, julianDay, mayanDate } from "@/lib/mayan";
+import {
+  CORRELATION, DAY_SIGNS, LAST_DATE, MONTHS, OLDER_DAY_SIGNS, OLDER_MONTHS,
+  base20, fromJulianDay, gregorian, julianDay, mayanDate, mayanDay, readLongCount,
+} from "@/lib/mayan";
 import { DIGIT_H, DIGIT_W } from "@/lib/ink";
 import { DateGlyphs, LongCountRow } from "./DateArt";
 import { Digit } from "./Digit";
@@ -23,12 +26,12 @@ export function Plate() {
       <header className="hero">
         <LongCountRow date={date} />
         <DateGlyphs date={date} />
-        <h1>{date ? <>Today is {date.longCount}</> : "The Mayan Long Count"}</h1>
+        <h1>{date ? <>Today is {date.longCount}</> : "The Maya Long Count"}</h1>
         <p className="lede">
           {date && now ? (
             longDate(now, true)
           ) : (
-            "Today’s date in the Mayan calendars."
+            "Today’s date in the Maya calendars."
           )}
         </p>
         <div className="controls">
@@ -66,23 +69,24 @@ export function Plate() {
       <section>
         <h2>The day signs</h2>
         <p>
-          Twenty named days follow one another in this order, and after Ahau comes Imix again. Each is paired with a
+          Twenty named days follow one another in this order, and after Ajaw comes Imix again. Each is paired with a
           number from 1 to 13, and the two together make a 260-day calendar.
         </p>
-        <SignGallery kind="day" names={DAY_SIGNS} caption="The twenty day signs, as carved in stone." plate={16} />
+        <SignGallery kind="day" names={DAY_SIGNS} older={OLDER_DAY_SIGNS} caption="The twenty day signs, as carved in stone." plate={16} />
       </section>
       <section>
         <h2>The month signs</h2>
         <p>
-          The 365-day year has eighteen months of 20 days, plus a short one at the end: the five days of Uayeb. Days
-          are counted from 0, so a month runs from 0 to 19.
+          The 365-day year has eighteen months of 20 days, plus a short one at the end: the five days of Wayeb’. Days
+          are counted from 0, so a month runs from 0 to 19. The Maya wrote day 0 with a “seating” sign; this site
+          uses the shell.
         </p>
-        <SignGallery kind="month" names={MONTHS} caption="The nineteen month signs, from Pop to Uayeb." plate={19} />
+        <SignGallery kind="month" names={MONTHS} older={OLDER_MONTHS} caption="The nineteen month signs, from Pop to Wayeb’." plate={19} />
       </section>
 
       <footer>
         <p>
-          Dates use the standard GMT correlation (584283) between the Mayan and Gregorian calendars. Some
+          Dates use the standard GMT correlation (584283) between the Maya and Gregorian calendars. Some
           scholars prefer a slightly different one, which moves every date by a day or two. The day here changes
           at your local midnight.
         </p>
@@ -95,13 +99,16 @@ export function Plate() {
   );
 }
 
-const FIRST_DAY = julianDay(1, 1, 1);
+// The wheels and the Long Count field reach back to 0.0.0.0.0. The date field can only show years from AD 1.
+const FIRST_DAY = CORRELATION;
+const FIRST_AD = julianDay(1, 1, 1);
 const LAST_DAY = julianDay(4772, 10, 12);
 
-const toText = (day: number) => {
+function toText(day: number) {
+  if (day < FIRST_AD) return "";
   const [y, m, d] = fromJulianDay(day);
   return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-};
+}
 
 function toDay(text: string): number | null {
   if (!/^\d{4}-\d\d-\d\d$/.test(text) || text < "0001-01-01" || text > LAST_DATE) return null;
@@ -109,19 +116,29 @@ function toDay(text: string): number | null {
   return julianDay(y, m, d);
 }
 
+const COUNT_ERRORS = {
+  shape: "Enter five numbers, such as 9.8.9.13.0.",
+  range: "The fourth number goes up to 17, and the others up to 19.",
+};
+
 function Converter() {
-  const [text, setText] = useState("2012-12-21");
   const [day, setDay] = useState(() => julianDay(2012, 12, 21));
+  const [text, setText] = useState("2012-12-21");
+  const [count, setCount] = useState("13.0.0.0.0");
+  const [countLeft, setCountLeft] = useState(false);
   const [turning, setTurning] = useState(false);
-  const valid = toDay(text) !== null;
-  const [y, m, d] = fromJulianDay(day);
-  const date = mayanDate(y, m, d);
-  const plain = new Date(2000, 0, 1);
-  plain.setFullYear(y, m - 1, d);
+  const date = mayanDay(day);
+
+  const dateError = toDay(text) === null && !(text === "" && day < FIRST_AD)
+    ? "Enter a full date between the years 1 and 4772." : "";
+  // Don't complain about a Long Count that is still being typed.
+  const read = readLongCount(count);
+  const countError = typeof read === "string" && (countLeft || read === "range") ? COUNT_ERRORS[read] : "";
 
   const choose = (next: number) => {
     setDay(next);
     setText(toText(next));
+    setCount(mayanDay(next).longCount);
   };
 
   return (
@@ -133,25 +150,48 @@ function Converter() {
             <span className="for-mouse">Click and drag the wheels</span>
             <span className="for-touch">Drag the wheels</span> to spin to a date,
           </strong>{" "}
-          or type one in, like your birthday. They start on the famous day when the count reached 13.0.0.0.0.
+          or type one in, like your birthday. Enter a Long Count to get its calendar date. The wheels start on the
+          famous day when the count reached 13.0.0.0.0.
         </p>
-        <label htmlFor="date">Date</label>
-        <input
-          id="date" type="date" value={text} min="0001-01-01" max={LAST_DATE}
-          aria-describedby="date-error" aria-invalid={!valid}
-          onChange={(e) => {
-            setText(e.target.value);
-            const next = toDay(e.target.value);
-            if (next !== null) setDay(next);
-          }}
-        />
-        <p id="date-error" className="error" aria-live="polite">
-          {valid ? "" : "Enter a full date between the years 1 and 4772."}
-        </p>
+        <div className="fields">
+          <div>
+            <label htmlFor="date">Calendar date</label>
+            <input
+              id="date" type="date" value={text} min="0001-01-01" max={LAST_DATE}
+              aria-describedby="date-error" aria-invalid={dateError !== ""}
+              onChange={(e) => {
+                setText(e.target.value);
+                const next = toDay(e.target.value);
+                if (next === null) return;
+                setDay(next);
+                setCount(mayanDay(next).longCount);
+              }}
+            />
+            <p id="date-error" className="error" aria-live="polite">{dateError}</p>
+          </div>
+          <div>
+            <label htmlFor="count">Long Count</label>
+            <input
+              id="count" type="text" inputMode="decimal" autoComplete="off" spellCheck={false} value={count}
+              aria-describedby="count-error" aria-invalid={countError !== ""}
+              onFocus={() => setCountLeft(false)}
+              onBlur={() => setCountLeft(true)}
+              onChange={(e) => {
+                setCount(e.target.value);
+                const next = readLongCount(e.target.value);
+                if (typeof next !== "number") return;
+                setDay(next);
+                setText(toText(next));
+              }}
+            />
+            <p id="count-error" className="error" aria-live="polite">{countError}</p>
+          </div>
+        </div>
         <figure>
           <Wheels day={day} first={FIRST_DAY} last={LAST_DAY} onTurn={choose} onBusy={setTurning} />
           <p className="answer" aria-live={turning ? "off" : "polite"}>
             <strong>{date.longCount}</strong>
+            <span>{gregorian(day)}</span>
             <span className="sr-only">{date.tzolkin} {date.haab}</span>
           </p>
           <DateGlyphs date={date} alwaysLabel />
@@ -163,7 +203,7 @@ function Converter() {
       </div>
       <figure>
         <LongCountStack date={date} duration={turning ? 220 : undefined} />
-        <figcaption>{longDate(plain)}, in the Long Count.</figcaption>
+        <figcaption>{gregorian(day)}, in the Long Count.</figcaption>
       </figure>
     </section>
   );
@@ -199,7 +239,7 @@ function Lesson() {
             moves up a level, where it’s worth twenty.
           </p>
           <p>
-            The Long Count breaks that rule once. Its second digit from the bottom, the uinal, goes back to zero
+            The Long Count breaks that rule once. Its second digit from the bottom, the winal, goes back to zero
             at 18, so that a tun comes to 360 days, close to a year.
           </p>
           <p className="controls">
@@ -209,13 +249,13 @@ function Lesson() {
         </div>
         <figure>
           <Stack
-            label={`${count} in Mayan numerals`}
+            label={`${count} in Maya numerals`}
             rows={[
               { value: digits[0], unit: digits[0] === 1 ? "twenty" : "twenties", note: "20 each" },
               { value: digits[1], unit: digits[1] === 1 ? "one" : "ones", note: "1 each" },
             ]}
           />
-          <figcaption aria-live="polite">{count} in Mayan numerals.</figcaption>
+          <figcaption aria-live="polite">{count} in Maya numerals.</figcaption>
         </figure>
       </div>
     </section>

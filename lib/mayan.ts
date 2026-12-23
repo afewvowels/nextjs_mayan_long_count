@@ -3,25 +3,37 @@
 /** GMT correlation: the Julian Day Number of Long Count 0.0.0.0.0. */
 export const CORRELATION = 584283;
 
+// Names use the modern spelling, where ’ marks a glottal stop. The OLDER_ lists have the
+// colonial-era spellings found in older books.
 export const DAY_SIGNS = [
+  "Imix", "Ik’", "Ak’b’al", "K’an", "Chikchan", "Kimi", "Manik’", "Lamat", "Muluk", "Ok",
+  "Chuwen", "Eb’", "B’en", "Ix", "Men", "Kib’", "Kab’an", "Etz’nab’", "Kawak", "Ajaw",
+];
+
+export const OLDER_DAY_SIGNS = [
   "Imix", "Ik", "Akbal", "Kan", "Chicchan", "Cimi", "Manik", "Lamat", "Muluc", "Oc",
   "Chuen", "Eb", "Ben", "Ix", "Men", "Cib", "Caban", "Etznab", "Cauac", "Ahau",
 ];
 
 export const MONTHS = [
+  "Pop", "Wo", "Sip", "Sotz’", "Sek", "Xul", "Yaxk’in", "Mol", "Ch’en", "Yax",
+  "Sak", "Keh", "Mak", "K’ank’in", "Muwan", "Pax", "K’ayab", "Kumk’u", "Wayeb’",
+];
+
+export const OLDER_MONTHS = [
   "Pop", "Uo", "Zip", "Zotz", "Tzec", "Xul", "Yaxkin", "Mol", "Chen", "Yax",
   "Zac", "Ceh", "Mac", "Kankin", "Muan", "Pax", "Kayab", "Cumku", "Uayeb",
 ];
 
 export const LONG_COUNT_PLACES = [
-  { name: "baktun", days: 144000 },
-  { name: "katun", days: 7200 },
+  { name: "b’ak’tun", days: 144000 },
+  { name: "k’atun", days: 7200 },
   { name: "tun", days: 360 },
-  { name: "uinal", days: 20 },
-  { name: "kin", days: 1 },
+  { name: "winal", days: 20 },
+  { name: "k’in", days: 1 },
 ];
 
-/** Last date before the baktun digit would pass 19 and need a sixth place. */
+/** Last date before the b’ak’tun digit would pass 19 and need a sixth place. */
 export const LAST_DATE = "4772-10-12";
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -53,7 +65,7 @@ export function fromJulianDay(jdn: number): [number, number, number] {
 }
 
 export type MayanDate = {
-  /** baktun, katun, tun, uinal, kin */
+  /** b’ak’tun, k’atun, tun, winal, k’in */
   digits: number[];
   longCount: string;
   tzolkin: string;
@@ -66,15 +78,18 @@ export type MayanDate = {
   month: number;
 };
 
-export function mayanDate(year: number, month: number, day: number): MayanDate {
-  const days = julianDay(year, month, day) - CORRELATION;
+export const mayanDate = (year: number, month: number, day: number) => mayanDay(julianDay(year, month, day));
+
+/** The Maya date of a Julian Day Number. */
+export function mayanDay(jdn: number): MayanDate {
+  const days = jdn - CORRELATION;
   let rest = days;
   const digits = LONG_COUNT_PLACES.map((p) => {
     const d = Math.floor(rest / p.days);
     rest -= d * p.days;
     return d;
   });
-  // Day zero was 4 Ahau 8 Cumku.
+  // Day zero was 4 Ajaw 8 Kumk’u.
   const dayNumber = mod(days + 3, 13) + 1;
   const daySign = mod(days + 19, 20);
   const inYear = mod(days + 348, 365);
@@ -90,6 +105,30 @@ export function mayanDate(year: number, month: number, day: number): MayanDate {
     monthDay,
     month: monthIndex,
   };
+}
+
+/**
+ * Reads a Long Count such as "9.8.9.13.0" and returns its Julian Day Number.
+ * "shape" means it isn't five whole numbers; "range" means one of them is too big for its place.
+ */
+export function readLongCount(text: string): number | "shape" | "range" {
+  const parts = text.trim().split(/[\s.,]+/);
+  if (parts.length !== 5 || parts.some((p) => !/^\d{1,3}$/.test(p))) return "shape";
+  const digits = parts.map(Number);
+  if (digits.some((d, i) => d > (i === 3 ? 17 : 19))) return "range";
+  return CORRELATION + LONG_COUNT_PLACES.reduce((sum, place, i) => sum + digits[i] * place.days, 0);
+}
+
+const OUR_MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** A Gregorian date in words. There is no year zero, so year 0 is 1 BC. */
+export function gregorian(jdn: number): string {
+  const [y, m, d] = fromJulianDay(jdn);
+  const year = y <= 0 ? `${1 - y} BC` : y < 1000 ? `AD ${y}` : String(y);
+  return `${OUR_MONTHS[m - 1]} ${d}, ${year}`;
 }
 
 /** Whole number to base-20 digits, highest place first, padded to `places`. */
