@@ -21,7 +21,7 @@ export default function About() {
       <h2>Inspiration</h2>
       <p>
         This site was inspired by <a href={ANCIENT_AMERICAS}>Ancient Americas</a>, a YouTube channel about the
-        history of the Americas before Columbus. The channel isn’t involved with this site, so any mistakes here
+        history of the Americas. The channel isn’t involved with this site, so any mistakes here
         are mine.
       </p>
       <h2>The drawings</h2>
